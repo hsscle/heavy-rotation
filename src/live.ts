@@ -2,6 +2,7 @@
 // Works for up to 5 allow-listed users of the owner's Development Mode app.
 import { L } from './i18n';
 import { esc, $, $$, activate, toast } from './fx';
+import { setCoverSearch } from './fmt';
 
 const SCOPES = 'user-read-currently-playing user-read-recently-played user-top-read user-read-playback-state';
 const K = { cid: 'ss.sp.cid', tok: 'ss.sp.tok', ver: 'ss.sp.ver' };
@@ -32,7 +33,7 @@ export async function handleRedirect(): Promise<boolean | string> {
   try {
     const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), client_id: clientId(), code_verifier: ver }) });
     const j = await r.json(); if (!r.ok) return j.error_description || j.error || 'token error';
-    setTok({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1000 - 60000 });
+    setTok({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1000 - 60000 }); enableCoverSearch();
     return true;
   } catch (e: any) { return e.message || 'network'; }
 }
@@ -53,7 +54,20 @@ async function api(path: string) {
   if (!r.ok) throw new Error('http ' + r.status);
   return r.json();
 }
-export const logout = () => setTok(null);
+export const logout = () => { setTok(null); setCoverSearch(null); };
+/** covers and artist photos through the Web API, available once someone has logged in */
+export function enableCoverSearch() {
+  if (!getTok()) return;
+  setCoverSearch(async (e, name, artist) => {
+    try {
+      const q = e === 'artist' ? `artist:${name}` : e === 'album' ? `album:${name}${artist ? ` artist:${artist}` : ''}` : `track:${name}${artist ? ` artist:${artist}` : ''}`;
+      const j = await api(`/search?type=${e}&limit=1&q=${encodeURIComponent(q)}`);
+      const it = j?.[e + 's']?.items?.[0]; if (!it) return null;
+      const imgs = e === 'track' ? it.album?.images : it.images; return imgs?.[1]?.url || imgs?.[0]?.url || null;
+    } catch (err) { if (String((err as Error).message) === 'rate') throw 'rate'; return null; }
+  });
+}
+enableCoverSearch();
 
 // ---------------------------------------------------------------- UI
 let range: 'short_term' | 'medium_term' | 'long_term' = 'short_term';

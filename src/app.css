@@ -1759,3 +1759,8 @@ button.fact:hover .fx .mono { color: var(--acc); }
 .kdos ul { margin: 0; padding-left: 18px; font: 400 15px/1.45 var(--f-prose); } .kdos li { margin: 4px 0; }
 .kswitch { margin-bottom: 26px; } .kswitch summary { cursor: pointer; font: 600 15px var(--f-body); text-transform: uppercase; letter-spacing: .04em; color: var(--w2); padding: 10px 0; } .kswitch .whois2 { margin-top: 10px; }
 @media (max-width: 860px) { .kcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kcard { min-height: 150px; } .verdicts { grid-template-columns: minmax(0, 1fr); } .kbanner { grid-template-columns: auto minmax(0, 1fr); } .kbanner em { grid-column: 2; } }
+/* real covers stay real: no duotone, no halftone */
+.art.has-img { background: #111 !important; }
+.art.has-img img { filter: none !important; mix-blend-mode: normal !important; }
+.art.has-img::after { display: none !important; }
+.art-artist.has-img { border-radius: 50%; overflow: hidden; }

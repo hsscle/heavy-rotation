@@ -40,28 +40,35 @@ export function sigil(name: string, size = 64): string {
 // ---- cover art via Spotify oEmbed (public, CORS-enabled). Fails silently → sigil stays. ----
 const coverCache: Record<string, string> = (() => { try { return JSON.parse(localStorage.getItem('ss.covers.c') || '{}'); } catch { return {}; } })();
 let saveT = 0; const saveCache = () => { clearTimeout(saveT); saveT = window.setTimeout(() => { try { localStorage.setItem('ss.covers.c', JSON.stringify(coverCache)); } catch { /* quota */ } }, 800); };
-let failures = 0; const queue: (() => Promise<void>)[] = []; let active = 0;
-const pump = () => { while (active < 4 && queue.length) { active++; queue.shift()!().finally(() => { active--; pump(); }); } };
+let failures = 0; const queue: (() => Promise<void>)[] = []; let active = 0; let pauseUntil = 0;
+const pump = () => { while (active < 3 && queue.length) { active++; queue.shift()!().finally(() => { active--; setTimeout(pump, Math.max(0, pauseUntil - Date.now())); }); } };
+/** set by the Spotify login module: finds a picture by name when the archive has no track ids, or a real artist photo */
+let searcher: ((e: string, name: string, artist: string) => Promise<string | null>) | null = null;
+export function setCoverSearch(f: typeof searcher) { searcher = f; }
+export const coverSearchOn = () => !!searcher;
+function enqueue(key: string, job: () => Promise<string | null>): Promise<string | null> {
+  if (coverCache[key] !== undefined) return Promise.resolve(coverCache[key] || null);
+  return new Promise((res) => { queue.push(async () => { if (Date.now() < pauseUntil) await new Promise((r) => setTimeout(r, pauseUntil - Date.now())); try { const u = await job(); coverCache[key] = u || ''; saveCache(); failures = 0; res(u); } catch (e) { if (String(e) === 'rate') { pauseUntil = Date.now() + 4000; queue.push(async () => { try { const u = await job(); coverCache[key] = u || ''; saveCache(); res(u); } catch { res(null); } }); } else { failures++; res(null); } } }); pump(); });
+}
 export function coverFor(uri: string): Promise<string | null> {
-  if (!uri || uri.startsWith('demo') || !S.covers || failures > 6) return Promise.resolve(null);
-  if (coverCache[uri] !== undefined) return Promise.resolve(coverCache[uri] || null);
-  return new Promise((res) => {
-    queue.push(async () => {
-      try {
-        const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent('https://open.spotify.com/track/' + uri)}`);
-        if (!r.ok) throw 0; const j = await r.json(); coverCache[uri] = j.thumbnail_url || ''; saveCache(); res(coverCache[uri] || null);
-      } catch { failures++; res(null); }
-    });
-    pump();
-  });
+  if (!uri || uri.startsWith('demo') || !S.covers || failures > 25) return Promise.resolve(null);
+  return enqueue(uri, async () => { const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent('https://open.spotify.com/track/' + uri)}`); if (r.status === 429) throw 'rate'; if (!r.ok) throw 'http'; const j = await r.json(); return j.thumbnail_url || null; });
+}
+function coverByName(e: string, name: string, artist: string): Promise<string | null> {
+  if (!searcher || !S.covers || !name) return Promise.resolve(null);
+  return enqueue(`q:${e}:${name}|${artist}`, () => searcher!(e, name, artist));
 }
 /** Replace sigils with real covers where [data-uri] is present. */
 export function hydrateCovers(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>('[data-uri]').forEach((el) => {
+  root.querySelectorAll<HTMLElement>('[data-uri], [data-qe]').forEach((el) => {
+    if (!el.dataset.uri) el.dataset.uri = '';
     const uri = el.dataset.uri!; delete el.dataset.uri;
-    coverFor(uri).then((url) => {
+    const e = el.dataset.qe || '', n = el.dataset.qn || '', a = el.dataset.qa || '';
+    // logged in: artists get their real photo; anything without a track id is looked up by name
+    const job = searcher && e === 'artist' ? coverByName(e, n, a).then((u) => u || coverFor(uri)) : coverFor(uri).then((u) => u || coverByName(e, n, a));
+    job.then((url) => {
       if (!url) return;
-      const img = new Image(); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.crossOrigin = 'anonymous';
+      delete el.dataset.qe; const img = new Image(); img.alt = ''; img.decoding = 'async';
       img.onload = () => { el.innerHTML = ''; el.appendChild(img); el.classList.add('has-img'); };
       img.src = url;
     });

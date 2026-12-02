@@ -1,9 +1,9 @@
 import { L, lang, setLang, plural } from './i18n';
 import { num } from './fmt';
 import { icon } from './icons';
-import { $, $$, esc, activate, swap, scramble, tilt, ask } from './fx';
+import { $, $$, esc, activate, swap, scramble, tilt, ask, toast } from './fx';
 import { S, emit, periodOf, fmtDay, dayToDate, dateToDay, type Kind, tot, top, agg, nameOf, subOf, byHour, sel, aggregate, rangeIdx } from './data';
-import { sigil } from './fmt';
+import { sigil, coverSearchOn } from './fmt';
 import { facts } from './views/overview';
 import { archetype } from './views/relics';
 import { disposeAll } from './charts';
@@ -42,6 +42,7 @@ export function mountApp(h: HTMLElement, o: { onReset: (wipe?: boolean) => void 
   document.body.classList.add('in-app');
   current = (location.hash.slice(1) || 'overview'); if (!VIEWS[current] || sec(current).hidden?.()) current = 'overview';
   renderShell();
+  if (!S.d.tracks.some((t) => t.uri) && !coverSearchOn() && !sessionStorage.getItem('ss.nocov')) { sessionStorage.setItem('ss.nocov', '1'); setTimeout(() => toast(L('У цьому архіві немає ID треків, тому обкладинки не підтягуються. Увійди через Spotify у вкладці «Наживо», і сайт знайде обкладинки й фото артистів за назвами.', 'This archive has no track IDs, so covers cannot load. Log in with Spotify in the Live tab and covers and artist photos are found by name.'), '', 9000), 1500); }
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== current && VIEWS[id]) go(id, false); });
 }
 

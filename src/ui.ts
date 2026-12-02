@@ -27,7 +27,9 @@ export function art(e: Ent, id: number, size = 44) {
   else if (e === 'album') { for (let t = 0; t < d.tracks.length; t++) if (d.tracks[t].al === id && d.tracks[t].uri) { uri = d.tracks[t].uri; break; } }
   else if (e === 'artist') { uri = topTrackUri(id); }
   if (e === 'artist') name = d.artists[id];
-  return `<span class="art art-${e}" ${uri ? `data-uri="${uri}"` : ''} style="--s:${size}px">${sigil(name, size)}</span>`;
+  const sub = e === 'track' ? d.artists[d.tracks[id].a] : e === 'album' ? subOf('album', id) : '';
+  const q = e === 'track' || e === 'album' || e === 'artist' ? ` data-qe="${e}" data-qn="${esc(name)}" data-qa="${esc(sub || '')}"` : '';
+  return `<span class="art art-${e}" ${uri ? `data-uri="${uri}"` : ''}${q} style="--s:${size}px">${sigil(name, size)}</span>`;
 }
 const artistTop = new Map<number, string>();
 function topTrackUri(a: number) {
