@@ -60,7 +60,7 @@ export function bindRows(root: HTMLElement) {
   root.addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest('[data-ent][data-id]') as HTMLElement | null;
     if (!b) return;
-    openDetail(b.dataset.ent as Ent, +b.dataset.id!);
+    const e = b.dataset.ent as Ent; if ((e === 'artist' || e === 'track' || e === 'album') && (window as any).__open) (window as any).__open(e, +b.dataset.id!); else openDetail(e, +b.dataset.id!);
   });
 }
 

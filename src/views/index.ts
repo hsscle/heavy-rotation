@@ -11,6 +11,8 @@ import { relicsView } from './relics';
 import { gameView } from './game';
 import { wrappedView } from './wrapped';
 import { artistView } from './artist';
+import { homeView } from './home';
+import { libraryView } from './library';
 import { kinView } from '../friends';
 import { liveHTML, liveMount } from '../live';
 import { head } from '../ui';
@@ -21,6 +23,6 @@ const liveView: View = {
   mount: (root) => liveMount(root.querySelector('#liveroot') as HTMLElement),
 };
 export const VIEWS: Record<string, View> = {
-  overview, top: topView, artist: artistView, time: timeView, discover: discoverView, habits: habitsView, forecast: forecastView, ask: askView,
+  home: homeView, library: libraryView, overview, top: topView, artist: artistView, time: timeView, discover: discoverView, habits: habitsView, forecast: forecastView, ask: askView,
   machine: machineView, relics: relicsView, game: gameView, wrapped: wrappedView, live: liveView, kin: kinView,
 };

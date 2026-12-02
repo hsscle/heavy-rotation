@@ -18,6 +18,8 @@ import { choreograph, killMotion, cursor } from './motion';
 export interface Section { id: string; n: string; uk: string; en: string; acc: string; tint: string; tr?: string; hidden?: () => boolean }
 const NAV_ICON: Record<string, string> = { overview: 'cross', top: 'crown', artist: 'sparkle', time: 'moon', discover: 'compass', habits: 'eye', forecast: 'sparkle', ask: 'ghost', machine: 'hourglass', relics: 'candle', game: 'dice', wrapped: 'bat', live: 'wave', kin: 'key' };
 export const SECTIONS: Section[] = [
+  { id: 'home', n: 'I', uk: 'Головна', en: 'Home', acc: '#ff2a1c', tint: '#8c0610' },
+  { id: 'library', n: 'II', uk: 'Бібліотека', en: 'Library', acc: '#e6ded1', tint: '#3a3a40' },
   { id: 'overview', n: 'I', uk: 'Огляд', en: 'Overview', acc: '#ff3a2c', tint: '#8c0610' },
   { id: 'top', tr: 'gold', n: 'II', uk: 'Топи', en: 'Charts', acc: '#d8d8de', tint: '#3a3a40' },
   { id: 'artist', tr: 'glitch', n: '✦', uk: 'Артист', en: 'Artist', acc: '#2f4bff', tint: '#0a1460' },
@@ -40,20 +42,21 @@ let host: HTMLElement; let onResetCb: (wipe?: boolean) => void;
 export function mountApp(h: HTMLElement, o: { onReset: (wipe?: boolean) => void }) {
   host = h; onResetCb = o.onReset;
   document.body.classList.add('in-app');
-  current = (location.hash.slice(1) || 'overview'); if (!VIEWS[current] || sec(current).hidden?.()) current = 'overview';
+  current = (location.hash.slice(1) || 'home'); if (current === 'overview' || current === 'top' || current === 'artist') current = 'home'; if (!VIEWS[current] || sec(current).hidden?.()) current = 'home';
   renderShell();
   if (!S.d.tracks.some((t) => t.uri) && !coverSearchOn() && !sessionStorage.getItem('ss.nocov')) { sessionStorage.setItem('ss.nocov', '1'); setTimeout(() => toast(L('У цьому архіві немає ID треків, тому обкладинки не підтягуються. Увійди через Spotify у вкладці «Наживо», і сайт знайде обкладинки й фото артистів за назвами.', 'This archive has no track IDs, so covers cannot load. Log in with Spotify in the Live tab and covers and artist photos are found by name.'), '', 9000), 1500); }
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== current && VIEWS[id]) go(id, false); });
 }
 
 const GROUPS: { uk: string; en: string; ids: string[] }[] = [
-  { uk: 'Твоя музика', en: 'Your music', ids: ['overview', 'top', 'artist'] },
-  { uk: 'Коли і як', en: 'When and how', ids: ['time', 'habits', 'discover'] },
-  { uk: 'Кіно і магія', en: 'Film and magic', ids: ['wrapped', 'forecast', 'machine', 'ask'] },
-  { uk: 'Грати', en: 'Play', ids: ['relics', 'game'] },
+  { uk: 'Твоя музика', en: 'Your music', ids: ['home', 'library'] },
+  { uk: 'Час', en: 'Time', ids: ['time', 'habits', 'discover', 'machine'] },
+  { uk: 'Кіно', en: 'Film', ids: ['wrapped'] },
+  { uk: 'Розваги', en: 'Fun', ids: ['forecast', 'ask', 'game', 'relics'] },
   { uk: 'Поза архівом', en: 'Beyond the archive', ids: ['live', 'kin'] },
 ];
 const HINT: Record<string, [string, string]> = {
+  home: ['головне за період', 'the period at a glance'], library: ['обкладинки, сторінки артистів', 'covers, artist pages'],
   overview: ['головне за період', 'the period at a glance'], top: ['артисти, треки, альбоми', 'artists, tracks, albums'], artist: ['будь-хто, за весь час', 'anyone, all time'],
   time: ['години, дні, календар', 'hours, days, calendar'], habits: ['скіпи, пристрої, країни', 'skips, devices, countries'], discover: ['нові імена й забуті хіти', 'new names, forgotten hits'],
   wrapped: ['фільм-сторіс з музикою', 'a story film with music'], forecast: ['прогнози й постери', 'forecasts and posters'], machine: ['будь-який день', 'any single day'], ask: ['спитай своєю мовою', 'ask in plain words'],
@@ -63,8 +66,8 @@ function navMeta(): Record<string, string> {
   const m: Record<string, string> = {};
   try {
     const t = tot(); if (!t.streams) return m;
-    m.overview = num(Math.round(t.ms / 3600000)) + L(' год', ' h');
-    const ta = top(agg('artist'), 'ms', 1)[0]; if (ta) m.top = nameOf('artist', ta.id);
+    m.home = num(Math.round(t.ms / 3600000)) + L(' год', ' h');
+    const ta = top(agg('artist'), 'ms', 1)[0]; if (ta) m.library = nameOf('artist', ta.id);
     const h = byHour(sel()); let pk = 0; h.forEach((v, k) => { if (v > h[pk]) pk = k; }); m.time = String(pk).padStart(2, '0') + ':00';
     const f = facts(); if (S.d.extended) m.habits = Math.round(f.skipRate * 100) + '% ' + L('скіпів', 'skips');
     let nw = 0; for (const i of sel()) { const a = S.d.ar[i]; if (a >= 0 && S.artistFirst[a] === i) nw++; } m.discover = '+' + num(nw);
@@ -87,7 +90,7 @@ function profileCard() {
 }
 function tabbar() {
   const t = (id: string, label: string, ic: string) => `<a href="#${id}" data-go="${id}" class="tab ${id === current ? 'on' : ''}">${icon(ic, 18)}<span>${label}</span></a>`;
-  return `<nav class="tabbar" aria-label="${L('Швидке меню', 'Quick menu')}">${t('overview', L('Огляд', 'Home'), 'cross')}${t('top', L('Топи', 'Charts'), 'crown')}<button class="tab tsearch" id="openpal2">${icon('eye', 18)}<span>${L('Пошук', 'Search')}</span></button>${t('wrapped', 'Wrapped', 'bat')}<button class="tab" id="burger2">${icon('sparkle', 18)}<span>${L('Ще', 'More')}</span></button></nav>`;
+  return `<nav class="tabbar" aria-label="${L('Швидке меню', 'Quick menu')}">${t('home', L('Головна', 'Home'), 'cross')}${t('library', L('Бібліотека', 'Library'), 'crown')}<button class="tab tsearch" id="openpal2">${icon('eye', 18)}<span>${L('Пошук', 'Search')}</span></button>${t('wrapped', 'Wrapped', 'bat')}<button class="tab" id="burger2">${icon('sparkle', 18)}<span>${L('Ще', 'More')}</span></button></nav>`;
 }
 
 /* command palette: one search over sections, artists and tracks */
@@ -101,8 +104,8 @@ function openPalette() {
   const render = () => {
     const s = q.value.trim().toLowerCase();
     const secs = SECTIONS.filter((x) => !x.hidden?.() && (!s || (x.uk + ' ' + x.en + ' ' + (HINT[x.id] || []).join(' ')).toLowerCase().includes(s))).slice(0, s ? 5 : 14).map((x) => ({ k: L('Розділ', 'Section'), label: lang === 'en' ? x.en : x.uk, sub: HINT[x.id] ? L(HINT[x.id][0], HINT[x.id][1]) : '', run: () => go(x.id) }));
-    const ar = s ? all.filter((r) => nameOf('artist', r.id).toLowerCase().includes(s)).slice(0, 6).map((r) => ({ k: L('Артист', 'Artist'), label: nameOf('artist', r.id), sub: num(Math.round(r.ms / 60000)) + L(' хв за весь час', ' min all time'), run: () => (window as any).__artist(r.id) })) : [];
-    const tr = s ? allT.filter((r) => nameOf('track', r.id).toLowerCase().includes(s)).slice(0, 6).map((r) => ({ k: L('Трек', 'Track'), label: nameOf('track', r.id), sub: subOf('track', r.id), run: () => (window as any).__detail('track', r.id) })) : [];
+    const ar = s ? all.filter((r) => nameOf('artist', r.id).toLowerCase().includes(s)).slice(0, 6).map((r) => ({ k: L('Артист', 'Artist'), label: nameOf('artist', r.id), sub: num(Math.round(r.ms / 60000)) + L(' хв за весь час', ' min all time'), run: () => (window as any).__open('artist', r.id) })) : [];
+    const tr = s ? allT.filter((r) => nameOf('track', r.id).toLowerCase().includes(s)).slice(0, 6).map((r) => ({ k: L('Трек', 'Track'), label: nameOf('track', r.id), sub: subOf('track', r.id), run: () => (window as any).__open('track', r.id) })) : [];
     rows = [...ar, ...tr, ...secs]; sel_ = Math.min(sel_, Math.max(0, rows.length - 1));
     list.innerHTML = rows.length ? rows.map((r, i) => `<li><button data-i="${i}" class="${i === sel_ ? 'on' : ''}"><em>${r.k}</em><b>${esc(r.label)}</b><span>${esc(r.sub)}</span></button></li>`).join('') : `<li class="none">${L('Нічого. Спробуй інакше.', 'Nothing. Try another spelling.')}</li>`;
     list.querySelectorAll<HTMLElement>('[data-i]').forEach((b) => b.onclick = () => { const r = rows[+b.dataset.i!]; close(); r.run(); });
@@ -136,7 +139,7 @@ function renderShell() {
   host.innerHTML = `
   <div class="shell">
     <aside class="rail">
-      <a class="mark big" href="#overview" data-go="overview">Heavy<b>ротація</b></a>
+      <a class="mark big" href="#home" data-go="home">Heavy<b>ротація</b></a>
       ${profileCard()}
       <nav class="nav" aria-label="${L('Розділи', 'Sections')}">${navItems()}</nav>
       <div class="mode" role="group" aria-label="${L('Режим', 'Mode')}"><span>${L('Режим', 'Mode')}</span><button data-mode="serious" class="${kinActive() ? '' : 'on'}">${L('Серйозно', 'Serious')}</button><button data-mode="kin" class="${kinActive() ? 'on' : ''}">✠ ${L('Для своїх', 'Inner circle')}</button></div>
@@ -145,7 +148,7 @@ function renderShell() {
         <button class="link" id="settings">${L('Налаштування', 'Settings')}</button>
       </div>
     </aside>
-    <header class="mtop"><a class="mark" href="#overview" data-go="overview">H<b>R</b></a><span class="mcur mono">${lang === 'en' ? s.en : s.uk}</span><button class="burger" id="burger" aria-label="${L('Меню', 'Menu')}" aria-expanded="false"><i></i><i></i></button></header>
+    <header class="mtop"><a class="mark" href="#home" data-go="home">H<b>R</b></a><span class="mcur mono">${lang === 'en' ? s.en : s.uk}</span><button class="burger" id="burger" aria-label="${L('Меню', 'Menu')}" aria-expanded="false"><i></i><i></i></button></header>
     <div class="main">
       <div class="sticky">${periodBar()}</div>
       <div id="view"></div>
@@ -167,7 +170,7 @@ function wireShell() {
   [$('#settings'), $('#settings2')].forEach((b) => b && (b.onclick = openSettings));
   $$('[data-mode]', host).forEach((b) => b.onclick = () => {
     if (b.dataset.mode === 'kin') { if (!kinUnlocked()) { openSecret(); return; } setMode('kin'); }
-    else { setMode('serious'); if (current === 'kin') { current = 'overview'; history.replaceState(null, '', '#overview'); } }
+    else { setMode('serious'); if (current === 'kin') { current = 'home'; history.replaceState(null, '', '#home'); } }
     document.body.classList.remove('nav-open'); renderShell();
   });
   $$('#openpal, #openpal2', host).forEach((b) => b.onclick = () => { const over2 = $('#overnav'); if (over2 && !over2.hidden) burger.click(); openPalette(); });
@@ -196,6 +199,7 @@ function refresh() {
 
 function go(id: string, push = true) {
   if (!VIEWS[id]) return;
+  if (id === 'library') (window as any).__libNav?.();
   closeDetail(true);
   const over = $('#overnav'); if (over && !over.hidden) { over.hidden = true; document.body.classList.remove('nav-open'); $('#burger')?.setAttribute('aria-expanded', 'false'); }
   current = id; if (push) history.pushState(null, '', '#' + id);

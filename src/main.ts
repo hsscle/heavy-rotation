@@ -1,5 +1,6 @@
 import './style.css';
 import './app.css';
+import './v2.css';
 import { startBackground, traceryLayer, bg } from './bg';
 import { L, lang, setLang } from './i18n';
 import { $, $$, esc, activate, scramble } from './fx';

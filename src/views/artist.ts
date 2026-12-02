@@ -76,7 +76,7 @@ export const artistView = {
   },
   open(a: number) { cur = a; (window as any).__go('artist'); },
 };
-(window as any).__artist = (a: number) => artistView.open(a);
+(window as any).__artist = (a: number) => (window as any).__open ? (window as any).__open('artist', a) : artistView.open(a);
 
 function draw(root: HTMLElement) {
   const x = stats(cur); const ys = [...x.years.keys()].sort();
