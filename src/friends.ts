@@ -12,17 +12,28 @@ let kin: { profiles: Profile[]; lines: Record<string, string> } | null = null;
 const PK = 'ss.kin.p', WHO = 'ss.kin.who';
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-async function decrypt(pass: string) {
+const TR: Record<string, string> = { a: 'а', b: 'б', v: 'в', g: 'г', d: 'д', e: 'е', z: 'з', y: 'и', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', r: 'р', s: 'с', t: 'т', u: 'у', f: 'ф', h: 'х', c: 'ц' };
+const translit = (s: string, i: string) => s.replace(/sh/g, 'ш').replace(/ch/g, 'ч').replace(/zh/g, 'ж').replace(/[a-z]/g, (c) => (c === 'i' ? i : TR[c] || c));
+async function tryKey(p: string) {
   if (!KIN) return null;
   try {
-    const p = pass.normalize('NFC').toLowerCase().trim().replace(/sh/g, 'ш').replace(/ch/g, 'ч').replace(/zh/g, 'ж').replace(/[a-z]/g, (c) => ({ a: 'а', b: 'б', v: 'в', g: 'г', d: 'д', e: 'е', z: 'з', i: 'і', y: 'и', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', r: 'р', s: 'с', t: 'т', u: 'у', f: 'ф', h: 'х', c: 'ц' } as Record<string, string>)[c] || c);
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(KIN.s), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(KIN.iv) }, key, b64(KIN.d));
     return JSON.parse(new TextDecoder().decode(pt));
   } catch { return null; }
 }
+/** accepts the word in Cyrillic or typed in Latin letters (i may stand for и or і) */
+async function decrypt(pass: string) {
+  const raw = pass.normalize('NFC').toLowerCase().trim();
+  for (const c of [...new Set([raw, translit(raw, 'и'), translit(raw, 'і')])]) { const r = await tryKey(c); if (r) return r; }
+  return null;
+}
 export const kinUnlocked = () => !!kin;
+const MODE = 'ss.mode';
+/** friends mode is on only when unlocked AND the user hasn't switched to serious */
+export const kinActive = () => !!kin && localStorage.getItem(MODE) !== 'serious';
+export function setMode(m: 'serious' | 'kin') { localStorage.setItem(MODE, m); }
 export async function restoreKin() { const p = localStorage.getItem(PK); if (p) kin = await decrypt(p); }
 
 export function openSecret() {
@@ -38,13 +49,13 @@ export function openSecret() {
   ($('#secf', m) as HTMLFormElement).onsubmit = async (e) => {
     e.preventDefault(); const val = inp.value; const res = await decrypt(val);
     if (!res) { $('#secerr', m).hidden = false; m.querySelector('.mcard')!.classList.remove('shake'); void (m.querySelector('.mcard') as HTMLElement).offsetWidth; m.querySelector('.mcard')!.classList.add('shake'); return; }
-    kin = res; localStorage.setItem(PK, val); bg.pulse = 1.5; close();
+    kin = res; localStorage.setItem(PK, val); localStorage.setItem(MODE, 'kin'); bg.pulse = 1.5; close();
     if (document.body.classList.contains('in-app')) { location.hash = 'kin'; location.reload(); }
     else toast(L('Режим «для своїх» відкрито. Завантаж архів, і в меню з’явиться ✠.', 'Inner circle unlocked. Load your archive and ✠ appears in the menu.'), 'good', 6000);
   };
 }
 
-function who(): Profile | null { if (!kin) return null; const id = localStorage.getItem(WHO); return kin.profiles.find((p) => p.id === id) || null; }
+function who(): Profile | null { if (!kin || !kinActive()) return null; const id = localStorage.getItem(WHO); return kin.profiles.find((p) => p.id === id) || null; }
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
 function myStats() {

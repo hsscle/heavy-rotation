@@ -1719,3 +1719,9 @@ button.fact:hover .fx .mono { color: var(--acc); }
   .fl-hud { grid-template-columns: 1fr 1fr; } .fl-bar { grid-column: 1 / -1; grid-row: 2; } .fl-now { grid-column: 2; }
 }
 .fl-track { transform-style: preserve-3d; } .fl-plane { top: 22%; }
+.mode { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: auto; }
+.mode span { grid-column: 1 / -1; font: 500 11px 'Plex Mono', monospace; text-transform: uppercase; letter-spacing: .06em; color: #6b665f; margin-bottom: 2px; }
+.mode button { padding: 9px 6px; background: #0f0e0d; border: 1px solid var(--line2); color: var(--w2); font: 700 14px var(--f-body); text-transform: uppercase; letter-spacing: .02em; }
+.mode button.on { background: var(--w); color: #000; border-color: var(--w); }
+.mode button[data-mode="kin"].on { background: #ff2a1c; border-color: #ff2a1c; color: #fff; }
+.overnav .mode { margin: 10px 0 14px; }

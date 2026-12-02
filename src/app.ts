@@ -12,7 +12,7 @@ import { hydrateCovers } from './fmt';
 import { bindRows, closeDetail } from './ui';
 import { asciiFish } from './devices2';
 import { VIEWS, type View } from './views';
-import { kinUnlocked } from './friends';
+import { kinUnlocked, kinActive, setMode, openSecret } from './friends';
 import { choreograph, killMotion, cursor } from './motion';
 
 export interface Section { id: string; n: string; uk: string; en: string; acc: string; tint: string; tr?: string; hidden?: () => boolean }
@@ -31,7 +31,7 @@ export const SECTIONS: Section[] = [
   { id: 'game', tr: 'arcade', n: 'X', uk: 'Гра', en: 'Game', acc: '#ff2d55', tint: '#7a0420' },
   { id: 'wrapped', tr: 'cube', n: 'XI', uk: 'Wrapped', en: 'Wrapped', acc: '#ff3a2c', tint: '#8c0610' },
   { id: 'live', tr: 'acid', n: 'XII', uk: 'Наживо', en: 'Live', acc: '#8dff7a', tint: '#0f4a1a' },
-  { id: 'kin', n: '✠', uk: 'Для своїх', en: 'Inner circle', acc: '#ff3a2c', tint: '#a00010', hidden: () => !kinUnlocked() },
+  { id: 'kin', n: '✠', uk: 'Для своїх', en: 'Inner circle', acc: '#ff3a2c', tint: '#a00010', hidden: () => !kinActive() },
 ];
 const sec = (id: string) => SECTIONS.find((s) => s.id === id) || SECTIONS[0];
 let current = 'overview';
@@ -138,6 +138,7 @@ function renderShell() {
       <a class="mark big" href="#overview" data-go="overview">Heavy<b>ротація</b></a>
       ${profileCard()}
       <nav class="nav" aria-label="${L('Розділи', 'Sections')}">${navItems()}</nav>
+      <div class="mode" role="group" aria-label="${L('Режим', 'Mode')}"><span>${L('Режим', 'Mode')}</span><button data-mode="serious" class="${kinActive() ? '' : 'on'}">${L('Серйозно', 'Serious')}</button><button data-mode="kin" class="${kinActive() ? 'on' : ''}">✠ ${L('Для своїх', 'Inner circle')}</button></div>
       <div class="rfoot">
         <div class="lang" role="group" aria-label="Language"><button data-l="uk" class="${lang === 'uk' ? 'on' : ''}">UA</button><button data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button></div>
         <button class="link" id="settings">${L('Налаштування', 'Settings')}</button>
@@ -152,7 +153,7 @@ function renderShell() {
     </div>
   </div>
   ${tabbar()}
-  <div class="overnav" id="overnav" hidden>${profileCard()}<nav>${navItems()}</nav><div class="ofoot"><div class="lang"><button data-l="uk" class="${lang === 'uk' ? 'on' : ''}">UA</button><button data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button></div><button class="link" id="settings2">${L('Налаштування', 'Settings')}</button></div></div>`;
+  <div class="overnav" id="overnav" hidden>${profileCard()}<nav>${navItems()}</nav><div class="mode" role="group" aria-label="${L('Режим', 'Mode')}"><span>${L('Режим', 'Mode')}</span><button data-mode="serious" class="${kinActive() ? '' : 'on'}">${L('Серйозно', 'Serious')}</button><button data-mode="kin" class="${kinActive() ? 'on' : ''}">✠ ${L('Для своїх', 'Inner circle')}</button></div><div class="ofoot"><div class="lang"><button data-l="uk" class="${lang === 'uk' ? 'on' : ''}">UA</button><button data-l="en" class="${lang === 'en' ? 'on' : ''}">EN</button></div><button class="link" id="settings2">${L('Налаштування', 'Settings')}</button></div></div>`;
   wireShell();
   renderView(false);
 }
@@ -163,6 +164,11 @@ function wireShell() {
   const burger = $('#burger'), over = $('#overnav');
   burger.onclick = () => { const open: boolean = over.hidden as boolean; over.hidden = !open; burger.setAttribute('aria-expanded', String(open)); document.body.classList.toggle('nav-open', open); if (open) $$('.nitem', over).forEach((n, i) => { n.style.setProperty('--i', String(i)); }); };
   [$('#settings'), $('#settings2')].forEach((b) => b && (b.onclick = openSettings));
+  $$('[data-mode]', host).forEach((b) => b.onclick = () => {
+    if (b.dataset.mode === 'kin') { if (!kinUnlocked()) { openSecret(); return; } setMode('kin'); }
+    else { setMode('serious'); if (current === 'kin') { current = 'overview'; history.replaceState(null, '', '#overview'); } }
+    document.body.classList.remove('nav-open'); renderShell();
+  });
   $$('#openpal, #openpal2', host).forEach((b) => b.onclick = () => { const over2 = $('#overnav'); if (over2 && !over2.hidden) burger.click(); openPalette(); });
   const b2 = $('#burger2'); if (b2) b2.onclick = () => burger.click();
   $$('.overnav .psearch', host).forEach((b) => b.onclick = () => { burger.click(); openPalette(); });
