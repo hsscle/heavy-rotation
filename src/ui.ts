@@ -10,9 +10,11 @@ import { IMG, type ImgKey } from './img';
 
 const HEAD_IMG: Record<string, ImgKey> = { I: 'nave', II: 'angel', III: 'spires', IV: 'fall', V: 'profile', VI: 'lucifer', VII: 'nave', VIII: 'fall', IX: 'angel', X: 'profile', XI: 'lucifer', XII: 'spires', '✠': 'profile' };
 const HEAD_ICON: Record<string, string> = { I: 'cross', II: 'crown', III: 'moon', IV: 'compass', V: 'eye', VI: 'sparkle', VII: 'ghost', VIII: 'hourglass', IX: 'candle', X: 'dice', XI: 'bat', XII: 'wave', '✠': 'key', '●': 'wave' };
+const FUN_SUB: Record<string, string> = { VI: 'forecast', VII: 'ask', X: 'game', IX: 'relics' };
 export function head(n: string, title: string, sub: string, extra = '') {
-  const im = null as ImgKey | null; void HEAD_IMG;
-  return `<header class="vhead rv ${im ? 'has-img' : ''}">${im ? `<figure class="vimg" data-m="mask"><img src="${IMG[im]}" alt="" data-m="parallax"></figure>` : ''}<div class="vnum">${icon(HEAD_ICON[n] || 'cross', 48)}</div><div class="vtitle"><h2 class="slav" data-m="words">${esc(title)}</h2><p class="mono ash">${sub.replace(/ · /g, '. ')}</p></div>${extra}</header>`;
+  void HEAD_IMG; void HEAD_ICON; void icon;
+  const back = FUN_SUB[n] ? `<a class="v2-back" href="#fun" onclick="event.preventDefault();window.__go('fun')">← ${L('Розваги', 'Fun')}</a>` : '';
+  return `${back}<header class="v2-head vhead2"><h1>${esc(title)}</h1>${sub ? `<p>${sub.replace(/ · /g, '. ')}</p>` : ''}${extra}</header>`;
 }
 export function frame(title: string, body: string, opts: { cls?: string; idx?: string; right?: string; i?: number } = {}) {
   return `<section class="frame rv ${opts.cls || ''}" style="--i:${opts.i ?? 0}"><div class="fhead"><div class="mono">${opts.idx ? `<span class="idx">${opts.idx}</span>` : ''}${title}</div>${opts.right || ''}</div><div class="fbody">${body}</div></section>`;

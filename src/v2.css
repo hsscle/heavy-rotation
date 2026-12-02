@@ -162,3 +162,12 @@
   .hb-dev div { grid-template-columns: 100px minmax(0, 1fr) 50px; }
   .nb { overflow-x: auto; grid-auto-columns: 22px; }
 }
+/* ---------- older pages inside the V2 system ---------- */
+.v2l { font-family: var(--f-prose); }
+.v2l .slav, .v2l .frak, .v2l h2, .v2l h3 { font-family: var(--f-body) !important; font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+.v2l .lux { font-family: var(--f-prose) !important; }
+.v2l .mono, .v2l .ash { font-family: 'Plex Mono', monospace !important; letter-spacing: .02em; }
+.v2l .tall, .v2l .tall-s, .v2l [data-count] { font-family: var(--f-num) !important; font-weight: 200; }
+.v2l .frame, .v2l .stat { border-radius: 0; }
+.v2l .vhead2 { margin-bottom: 26px; }
+.v2l .gq { font-family: var(--f-body) !important; font-weight: 900; text-transform: uppercase; }

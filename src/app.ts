@@ -208,7 +208,7 @@ function go(id: string, push = true) {
   const s = sec(id);
   document.documentElement.style.setProperty('--acc', s.acc); setTint(s.tint);
   document.body.dataset.mood = id;
-  $$('.nitem, .tab[data-go]', host).forEach((n) => n.classList.toggle('on', n.dataset.go === id));
+  $$('.nitem, .tab[data-go]', host).forEach((n) => n.classList.toggle('on', n.dataset.go === (['forecast', 'ask', 'game', 'relics'].includes(id) ? 'fun' : id)));
   const mc = $('.mcur'); if (mc) mc.textContent = lang === 'en' ? s.en : s.uk;
   renderView(true);
   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -222,7 +222,7 @@ function renderView(animated: boolean) {
   const doRender = () => {
     if (token !== viewToken) return;
     disposeAll(); killMotion();
-    vh.innerHTML = `<div class="vwrap mood-${current}">${v.html()}</div>`;
+    vh.innerHTML = `<div class="vwrap mood-${current}${['forecast', 'ask', 'game', 'relics', 'wrapped', 'live'].includes(current) ? ' v2 v2l' : ''}">${v.html()}</div>`;
     const root = vh.firstElementChild as HTMLElement;
     try { v.mount?.(root); } catch (e) { console.error(e); }
     activate(root); hydrateCovers(root); bindRows(root);
