@@ -7,7 +7,7 @@ import { num, pct, dur, hydrateCovers } from './fmt';
 import { head, art, empty } from './ui';
 import { bg } from './bg';
 
-interface Profile { id: string; name: string; alias: string; tag: string; facts: string[]; roasts: Record<string, any>; loves?: string[]; hates?: string[] }
+interface Profile { id: string; name: string; alias: string; tag: string; facts: string[]; roasts: Record<string, any>; loves?: string[]; hates?: string[]; say?: string; bday?: string; react?: Record<string, string> }
 let kin: { profiles: Profile[]; lines: Record<string, string> } | null = null;
 const PK = 'ss.kin.p', WHO = 'ss.kin.who';
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -80,6 +80,25 @@ function roasts(p: Profile): string[] {
   (r.generic || []).forEach((g: string) => out.push(g));
   return out;
 }
+/** what each OTHER friend says about the viewer's stats, in their own voice */
+function reactions(me: Profile) {
+  if (!kin) return [];
+  const s = myStats(); const v = { night: pct(s.night), artist: s.ta ? nameOf('artist', s.ta.id) : '', track: s.ob ? nameOf('track', s.ob.tr) : '', n: String(s.ob?.plays || 0), skip: pct(s.skip), minutes: num(s.t.ms / 60000) };
+  const topN = s.ta ? S.d.artists[s.ta.id].toLowerCase() : '';
+  return kin.profiles.filter((f) => f.id !== me.id && f.react).map((f, k) => {
+    const r = f.react!; let line = '';
+    if (topN && f.hates?.includes(topN) && r.hate) line = r.hate; else if (topN && f.loves?.includes(topN) && r.love) line = r.love;
+    else { const opts = [r.top && s.ta ? r.top : '', s.night > 0.08 ? r.night || '' : '', s.ob && s.ob.plays >= 5 ? r.loop || '' : '', s.skip > 0.15 ? r.skip || '' : '', r.generic || ''].filter(Boolean); line = opts[(k + (s.ta?.id || 0)) % opts.length] || ''; }
+    return { f, line: fill(line, v) };
+  }).filter((x) => x.line);
+}
+function birthdays() {
+  if (!kin) return [];
+  const now = new Date(); const t0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return kin.profiles.filter((p) => p.bday).map((p) => { const [m, d] = p.bday!.split('-').map(Number); let t = Date.UTC(now.getFullYear(), m - 1, d); if (t < t0) t = Date.UTC(now.getFullYear() + 1, m - 1, d); return { p, days: Math.round((t - t0) / 864e5), m, d }; }).sort((a, b) => a.days - b.days);
+}
+/** one line for other sections (overview banner) */
+export function kinBanner(): string { const p = who(); if (!p) return ''; const r = reactions(p); if (!r.length) return ''; const x = r[Math.floor(Date.now() / 36e5) % r.length]; return `<b>${esc(x.f.name)}:</b> ${esc(x.line)}`; }
 /** Used by Wrapped captions when the inner circle is unlocked */
 export function kinComment(ent: 'artist' | 'track', id: number): string {
   const p = who(); if (!p) return '';
@@ -111,12 +130,17 @@ export const kinView = {
   html() {
     if (!kin) return head('✠', L('Для своїх', 'Inner circle'), '') + empty(L('Закрито.', 'Locked.'));
     const p = who();
-    const picker = `<div class="whois rv"><span class="mono ash">${L('Хто дивиться?', 'Who is watching?')}</span><div class="chips">${kin.profiles.map((x) => `<button class="chip ${p?.id === x.id ? 'on' : ''}" data-who="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>`;
+    const card = (x: Profile, k: number) => `<button class="kcard kc${k} ${p?.id === x.id ? 'on' : ''}" data-who="${x.id}"><span class="kc-i">${esc(x.name.slice(0, 1))}</span><b>${esc(x.name)}</b><i>${esc(x.tag)}</i>${x.say ? `<em>«${esc(x.say)}»</em>` : ''}</button>`;
+    const picker = `<section class="whois2 rv"><h3>${L('Хто дивиться?', 'Who is watching?')}</h3><p>${esc(kin.lines.how || '')}</p><div class="kcards">${kin.profiles.map(card).join('')}</div></section>`;
     if (!p) return `${head('✠', L('Для своїх', 'Inner circle'), esc(kin.lines.welcome || ''))}${picker}`;
-    const rs = roasts(p);
-    return `${head('✠', L('Для своїх', 'Inner circle'), esc(kin.lines.welcome || ''))}${picker}
-    <section class="dossier rv"><div class="stamp mono">${L('Цілком таємно', 'Top secret')}</div><div class="dos-l"><span class="mono ash">${L('Досьє', 'Dossier')} №${(p.id.length * 71) % 1000}</span><h3 class="slav">${esc(p.name)}</h3>${p.alias ? `<span class="mono red">a.k.a. «${esc(p.alias)}»</span>` : ''}<p class="mono ash">${esc(p.tag)}</p></div><ul>${p.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>
-    <section class="verdicts">${rs.map((r, i) => `<blockquote class="verdict rv" style="--i:${i}"><span class="frak">✠</span>${esc(r)}</blockquote>`).join('')}</section>
+    const rs = roasts(p); const re = reactions(p); const bd = birthdays();
+    const dossier = (x: Profile, k: number) => `<article class="kdos ${x.id === p.id ? 'me' : ''}" style="--k:${k}"><header><span class="kc-i">${esc(x.name.slice(0, 1))}</span><div><b>${esc(x.name)}</b>${x.alias && x.alias !== x.name ? `<i>a.k.a. «${esc(x.alias)}»</i>` : ''}<em>${esc(x.tag)}</em></div><span class="kstamp">${x.id === p.id ? L('це ти', 'that’s you') : L('цілком таємно', 'top secret')}</span></header><ul>${x.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></article>`;
+    return `${head('✠', L('Для своїх', 'Inner circle'), esc(kin.lines.welcome || ''))}
+    <section class="kchat rv"><h3>${L(`Що кажуть друзі про твій архів, ${p.name}`, `What your friends say about your archive, ${p.name}`)}</h3><div class="kbubbles">${re.map((x, i) => `<div class="kb kc${kin!.profiles.indexOf(x.f)}" style="--i:${i}"><span class="kc-i">${esc(x.f.name.slice(0, 1))}</span><div><b>${esc(x.f.name)}</b><p>${esc(x.line)}</p></div></div>`).join('')}</div></section>
+    <section class="verdicts">${rs.slice(0, 6).map((r, i) => `<blockquote class="verdict rv" style="--i:${i}"><span>✠</span>${esc(r)}</blockquote>`).join('')}</section>
+    ${bd.length ? `<section class="kbd rv"><h3>${L('Дні народження', 'Birthdays')}</h3><ol>${bd.map((x) => `<li><b>${esc(x.p.name)}</b><span>${String(x.d).padStart(2, '0')}.${String(x.m).padStart(2, '0')}</span><em>${x.days === 0 ? L('СЬОГОДНІ', 'TODAY') : L(`через ${x.days} дн.`, `in ${x.days} d`)}</em></li>`).join('')}</ol></section>` : ''}
+    <section class="kdoss"><h3>${L('Досьє', 'Dossiers')}</h3><div class="kdgrid">${kin.profiles.map(dossier).join('')}</div></section>
+    <details class="kswitch"><summary>${L('Не ти? Змінити, хто дивиться', 'Not you? Change who is watching')}</summary>${picker}</details>
     <section class="frame duel rv"><div class="fhead"><div class="mono"><span class="idx">⚔</span>${L('Дуель смаків', 'Taste duel')}</div></div><div class="fbody">
       <p>${esc(kin.lines.duel || '')}</p>
       <p class="ash">${L('1) Кожен у себе натискає «Мій відбиток» і скидає файл другу. 2) Друг натискає «Порівняти» і вибирає твій файл. Відбиток містить тільки топ артистів і години, без повної історії.', '1) Each of you exports a fingerprint and sends it. 2) The friend presses “Compare” and picks your file. Only top artists and hours are included.')}</p>

@@ -7,6 +7,7 @@ import { chart, grid, areaGrad, C } from '../charts';
 import { icon } from '../icons';
 import { F_SKIP } from '../types';
 import { drum } from '../devices';
+import { kinBanner } from '../friends';
 import { glyphRain } from '../devices2';
 import { hydrateCovers } from '../fmt';
 
@@ -60,6 +61,7 @@ export const overview = {
     const lu = tiers.map((tr, k) => tr.length ? `<p class="lt lt${k}">${tr.map((r) => `<button class="lname" data-ent="${ent}" data-id="${r.id}">${esc(nameOf(ent as any, r.id))}</button>`).join(sep)}</p>` : '').join('');
     const led = (k: string, v: string) => `<div class="led"><span>${k}</span><i></i><b>${v}</b></div>`;
     return `${head('I', L('Огляд', 'Overview'), L(`${esc(S.period.label)}, з ${fmtDay(t.first)} по ${fmtDay(t.last)}. Барабан крутиться сам. Тягни його, щоб знайти свого.`, `${esc(S.period.label)}, ${fmtDay(t.first)} to ${fmtDay(t.last)}. The drum turns on its own. Drag it to find yours.`))}
+    ${kinBanner() ? `<button class="kbanner rv" onclick="window.__go('kin')"><span>✠</span><span>${kinBanner()}</span><em>${L('ще від друзів', 'more from friends')} →</em></button>` : ''}
     <section class="drumwrap ov-stage bleed"><canvas class="rain" aria-hidden="true"></canvas>
       <div class="drum" tabindex="0" aria-label="${L('Барабан артистів: тягни або стрілки вгору/вниз', 'Artist drum: drag or use arrow keys')}"><div class="drum-ring">${lineup.map((r, k) => `<button class="dw" data-ent="${ent}" data-id="${r.id}"><i>${String(k + 1).padStart(2, '0')}</i>${esc(nameOf(ent as any, r.id))}</button>`).join('')}</div><span class="drum-win" aria-hidden="true"></span></div>
       <aside class="readout" aria-live="polite"><span class="moon" aria-hidden="true"></span><div class="ro-art"></div><div class="ro-n"></div><h3 class="ro-name"></h3><dl class="ro-kv"></dl></aside>
