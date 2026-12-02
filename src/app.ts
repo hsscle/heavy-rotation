@@ -19,6 +19,8 @@ export interface Section { id: string; n: string; uk: string; en: string; acc: s
 const NAV_ICON: Record<string, string> = { overview: 'cross', top: 'crown', artist: 'sparkle', time: 'moon', discover: 'compass', habits: 'eye', forecast: 'sparkle', ask: 'ghost', machine: 'hourglass', relics: 'candle', game: 'dice', wrapped: 'bat', live: 'wave', kin: 'key' };
 export const SECTIONS: Section[] = [
   { id: 'home', n: 'I', uk: 'Головна', en: 'Home', acc: '#ff2a1c', tint: '#8c0610' },
+  { id: 'chrono', n: 'III', uk: 'Час', en: 'Time', acc: '#ffae2b', tint: '#5a3400' },
+  { id: 'fun', n: 'V', uk: 'Розваги', en: 'Fun', acc: '#b6ff2e', tint: '#2f5a06' },
   { id: 'library', n: 'II', uk: 'Бібліотека', en: 'Library', acc: '#e6ded1', tint: '#3a3a40' },
   { id: 'overview', n: 'I', uk: 'Огляд', en: 'Overview', acc: '#ff3a2c', tint: '#8c0610' },
   { id: 'top', tr: 'gold', n: 'II', uk: 'Топи', en: 'Charts', acc: '#d8d8de', tint: '#3a3a40' },
@@ -50,13 +52,13 @@ export function mountApp(h: HTMLElement, o: { onReset: (wipe?: boolean) => void 
 
 const GROUPS: { uk: string; en: string; ids: string[] }[] = [
   { uk: 'Твоя музика', en: 'Your music', ids: ['home', 'library'] },
-  { uk: 'Час', en: 'Time', ids: ['time', 'habits', 'discover', 'machine'] },
+  { uk: 'Коли і як', en: 'When and how', ids: ['chrono'] },
   { uk: 'Кіно', en: 'Film', ids: ['wrapped'] },
-  { uk: 'Розваги', en: 'Fun', ids: ['forecast', 'ask', 'game', 'relics'] },
+  { uk: 'Грати', en: 'Play', ids: ['fun'] },
   { uk: 'Поза архівом', en: 'Beyond the archive', ids: ['live', 'kin'] },
 ];
 const HINT: Record<string, [string, string]> = {
-  home: ['головне за період', 'the period at a glance'], library: ['обкладинки, сторінки артистів', 'covers, artist pages'],
+  home: ['головне за період', 'the period at a glance'], chrono: ['години, календар, звички, відкриття', 'hours, calendar, habits, discoveries'], fun: ['оракул, питання, гра, ачівки', 'oracle, questions, game, achievements'], library: ['обкладинки, сторінки артистів', 'covers, artist pages'],
   overview: ['головне за період', 'the period at a glance'], top: ['артисти, треки, альбоми', 'artists, tracks, albums'], artist: ['будь-хто, за весь час', 'anyone, all time'],
   time: ['години, дні, календар', 'hours, days, calendar'], habits: ['скіпи, пристрої, країни', 'skips, devices, countries'], discover: ['нові імена й забуті хіти', 'new names, forgotten hits'],
   wrapped: ['фільм-сторіс з музикою', 'a story film with music'], forecast: ['прогнози й постери', 'forecasts and posters'], machine: ['будь-який день', 'any single day'], ask: ['спитай своєю мовою', 'ask in plain words'],
@@ -68,7 +70,7 @@ function navMeta(): Record<string, string> {
     const t = tot(); if (!t.streams) return m;
     m.home = num(Math.round(t.ms / 3600000)) + L(' год', ' h');
     const ta = top(agg('artist'), 'ms', 1)[0]; if (ta) m.library = nameOf('artist', ta.id);
-    const h = byHour(sel()); let pk = 0; h.forEach((v, k) => { if (v > h[pk]) pk = k; }); m.time = String(pk).padStart(2, '0') + ':00';
+    const h = byHour(sel()); let pk = 0; h.forEach((v, k) => { if (v > h[pk]) pk = k; }); m.chrono = L('пік ', 'peak ') + String(pk).padStart(2, '0') + ':00';
     const f = facts(); if (S.d.extended) m.habits = Math.round(f.skipRate * 100) + '% ' + L('скіпів', 'skips');
     let nw = 0; for (const i of sel()) { const a = S.d.ar[i]; if (a >= 0 && S.artistFirst[a] === i) nw++; } m.discover = '+' + num(nw);
     const best = +(localStorage.getItem('ss.best.hl') || 0); if (best) m.game = L('рекорд ', 'best ') + best;

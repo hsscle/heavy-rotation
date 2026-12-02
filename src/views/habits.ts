@@ -16,7 +16,7 @@ const REASON: Record<string, [string, string]> = {
 };
 const reasonName = (r: string) => { const x = REASON[r]; return x ? L(x[0], x[1]) : r; };
 
-function hab() {
+export function hab() {
   return memo('hab', () => {
     const d = S.d, idx = sel(); const n = idx.length || 1;
     let sk = 0, sh = 0, off = 0, inc = 0, comp = 0, compN = 0;

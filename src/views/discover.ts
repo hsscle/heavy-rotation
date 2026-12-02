@@ -18,7 +18,7 @@ function runwayHTML(x: ReturnType<typeof disc>) {
   return `<section class="ribbon bleed"><div class="rb-stage"><div class="rb-plane">${blocks}<div class="rb-end"></div></div></div><div class="rw-hud"><span>${L('Стрічка знахідок: кожен рік свого кольору, кожен рядок — місяць і нові імена', 'The ribbon of finds: one colour per year, one row per month and its new names')}</span><b class="rb-now"></b><span class="rw-meter"><i></i></span></div></section>`;
 }
 
-function disc() {
+export function disc() {
   return memo('disc', () => {
     const d = S.d, idx = sel(); const allM = monthRange(); const firstMon = d.mon[0]; const months = allM.filter((m) => m !== firstMon);
     const newIds = new Map<number, number[]>();

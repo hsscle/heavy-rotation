@@ -11,7 +11,7 @@ import { isoCity, growBloom } from '../devices2';
 const VIOLET = '#ffae2b';
 let calYear = 0;
 
-function chrono() {
+export function chrono() {
   return memo('chrono', () => {
     const h = byHour(sel()); let x = 0, y = 0, tot = 0;
     h.forEach((v, k) => { const a = (k / 24) * Math.PI * 2; x += Math.cos(a) * v; y += Math.sin(a) * v; tot += v; });
